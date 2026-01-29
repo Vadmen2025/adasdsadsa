@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Полный анализ продажи квартиры</title>
+<style>
+  /* Цветовые переменные для лёгкого изменения палитры */
+  :root {
+    --primary-color: #F9D66D;    /* главный жёлтый оттенок для заголовков */
+    --secondary-color: #DCECCF;  /* вторичный зелёный оттенок для подзаголовков */
+    --bg-color: #f5f5f5;         /* цвет фона страницы */
+    --card-bg: #ffffff;          /* цвет фона карточек */
+    --text-color: #333333;       /* основной цвет текста */
+    --accent-color: #007ACC;     /* акцентный цвет для кнопок */
+    --border-radius: 8px;        /* радиус скругления */
+  }
+  body {
+    font-family: Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background-color: var(--primary-color);
+    padding: 20px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 24px;
+    border-bottom: 2px solid #e2b500;
+  }
+  .container {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 15px;
+  }
+  .section {
+    background-color: var(--card-bg);
+    margin-bottom: 20px;
+    border-radius: var(--border-radius);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .section-header {
+    padding: 12px 20px;
+    font-size: 18px;
+    font-weight: bold;
+  }
+  .section-header.primary {
+    background-color: var(--primary-color);
+    border-top-left-radius: var(--border-radius);
+    border-top-right-radius: var(--border-radius);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .section-header.secondary {
+    background-color: var(--secondary-color);
+    border-top-left-radius: var(--border-radius);
+    border-top-right-radius: var(--border-radius);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+  }
+  .section-content {
+    padding: 20px;
+  }
+  label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+  input[type="number"], input[type="text"], input[type="date"] {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    margin-top: 4px;
+  }
+  input[type="checkbox"] {
+    margin-right: 6px;
+  }
+  fieldset {
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px 15px;
+  }
+  fieldset legend {
+    font-weight: bold;
+    padding: 0 5px;
+  }
+  .analog-table, .top-table, .activity-table, .market-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+  }
+  .analog-table th, .analog-table td,
+  .top-table th, .top-table td,
+  .activity-table th, .activity-table td,
+  .market-table th, .market-table td {
+    border: 1px solid #ddd;
+    padding: 6px;
+    font-size: 14px;
+    text-align: left;
+  }
+  .analog-table th, .top-table th, .activity-table th, .market-table th {
+    background-color: #f0f0f0;
+    font-weight: bold;
+  }
+  .btn {
+    display: inline-block;
+    padding: 8px 12px;
+    font-size: 14px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .btn-add {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    margin-top: 10px;
+  }
+  .btn-delete {
+    background-color: #f3f3f3;
+    color: #333333;
+  }
+  .summary-item {
+    margin: 6px 0;
+  }
+  .summary-item span {
+    font-weight: bold;
+  }
+  /* гибкая сетка для коэффициентов */
+  .coeff-inputs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .coeff-inputs label {
+    flex: 1 1 30%;
+    margin-right: 10px;
+  }
+  @media (max-width: 600px) {
+    .coeff-inputs label {
+      flex: 1 1 100%;
+      margin-right: 0;
+    }
+  }
+</style>
+</head>
+<body>
+  <header>Анализ продажи квартиры</header>
+  <div class="container">
+
+<!-- Кнопка для скачивания отчёта в PDF -->
+<div style="text-align: right; margin: 10px 0;">
+  <button id="download-pdf" class="btn btn-add">Скачать PDF отчёт</button>
+</div>
+
+    <!-- Данные объекта -->
+    <div class="section">
+      <div class="section-header primary">Данные объекта</div>
+      <div class="section-content">
+        <label>Адрес объекта
+          <input type="text" id="object-address" placeholder="Введите адрес">
+        </label>
+        <label>Ссылка на объявление
+          <input type="text" id="object-link" placeholder="Введите URL объявления">
+        </label>
+        <label>Дата начала анализа
+          <input type="date" id="analysis-start">
+        </label>
+        <label>Дата окончания анализа
+          <input type="date" id="analysis-end">
+        </label>
+        <label>Комнатность (количество комнат)
+          <input type="number" id="object-rooms" min="1" step="1" placeholder="Введите комнатность">
+        </label>
+        <label>Площадь, м²
+          <input type="number" id="object-area" placeholder="Введите площадь, м²">
+        </label>
+        <label>Цена, ₽
+          <input type="number" id="object-price" placeholder="Введите цену, ₽">
+        </label>
+      </div>
+    </div>
+
+    <!-- Эффективность продвижения -->
+    <div class="section">
+      <div class="section-header secondary">Эффективность продвижения</div>
+      <div class="section-content">
+        <p style="margin-top:0">Отметьте выполненные элементы. Каждому пункту присвоен равный вес.</p>
+        <fieldset>
+          <legend>Фотографирование</legend>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Низкое качество / &lt; 5 фото</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Фото на телефон</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Профессиональная съёмка (широкоугольная)</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Планировка</label>
+        </fieldset>
+        <fieldset>
+          <legend>Рекламные площадки</legend>
+          <label><input type="checkbox" class="eff-item" data-weight="1">CIAN (обычный)</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">CIAN TOP</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Авито</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Яндекс Недвижимость</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">ДомКлик</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Юла</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Другие площадки</label>
+        </fieldset>
+        <fieldset>
+          <legend>Внутренняя рассылка</legend>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Чаты (Telegram/WhatsApp)</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Презентация среди коллег</label>
+          <label><input type="checkbox" class="eff-item" data-weight="1">Размещение на сайте + рассылка</label>
+        </fieldset>
+        <div class="summary-item">Общая эффективность продвижения: <span id="efficiency-total">0</span>%</div>
+      </div>
+    </div>
+
+    <!-- Активность по объекту -->
+    <div class="section">
+      <div class="section-header secondary">Активность по объекту</div>
+      <div class="section-content">
+        <p>Укажите фактические значения и нормативы. Норматив просмотров задаётся за один день, а нормативы предложений и показов — за период анализа. Количество дней анализа рассчитывается автоматически.</p>
+        <label>Количество дней анализа: <span id="analysis-days">0</span></label>
+        <table class="activity-table">
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              <th>Фактическое значение</th>
+              <th>Норматив</th>
+              <th>% от нормы</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Просмотры</td>
+              <td><input type="number" id="views-actual" min="0" step="1" placeholder="Фактические просмотры"></td>
+              <td>
+                <div style="display:flex; flex-direction:column;">
+                  <input type="number" id="views-norm-day" min="0" step="1" placeholder="Норма в день">
+                </div>
+              </td>
+              <td><span id="views-percent">0</span>%</td>
+            </tr>
+            <tr>
+              <td>Предложения посмотреть</td>
+              <td><input type="number" id="proposals-actual" min="0" step="1" placeholder="Фактические предложения"></td>
+              <td><input type="number" id="proposals-norm" min="0" step="1" placeholder="Норма за период"></td>
+              <td><span id="proposals-percent">0</span>%</td>
+            </tr>
+            <tr>
+              <td>Показов</td>
+              <td><input type="number" id="shows-actual" min="0" step="1" placeholder="Фактические показы"></td>
+              <td><input type="number" id="shows-norm" min="0" step="1" placeholder="Норма за период"></td>
+              <td><span id="shows-percent">0</span>%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Аналоги (конкуренты) -->
+    <div class="section">
+      <div class="section-header primary">Список аналогов (конкурентов)</div>
+      <div class="section-content">
+        <p>Добавьте аналоги с ценой, площадью, комнатностью и ссылкой. Они будут использованы в анализе рынка.</p>
+        <table class="analog-table" id="analog-table">
+          <thead>
+            <tr>
+              <th>Цена, ₽</th>
+              <th>Площадь, м²</th>
+              <th>Комнаты</th>
+              <th>Ссылка</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="analog-body">
+            <!-- динамические строки аналогов -->
+          </tbody>
+        </table>
+        <button type="button" class="btn btn-add" id="add-analog">Добавить аналог</button>
+      </div>
+    </div>
+
+    <!-- Анализ рынка -->
+    <div class="section">
+      <div class="section-header secondary">Анализ рынка и результаты</div>
+      <div class="section-content">
+        <h4>Ценовые характеристики и сравнение</h4>
+        <table class="market-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Стоимость, ₽</th>
+              <th>Площадь, м²</th>
+              <th>Цена за м², ₽</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Квартира</td>
+              <td id="obj-price-cell">0</td>
+              <td id="obj-area-cell">0</td>
+              <td id="obj-price-sqm-cell">0</td>
+            </tr>
+            <tr>
+              <td>ТОП-5 аналогов</td>
+              <td id="top5-price-cell">0</td>
+              <td id="top5-area-cell">0</td>
+              <td id="top5-price-sqm-cell">0</td>
+            </tr>
+            <tr>
+              <td>Дельта (объект − ТОП-5)</td>
+              <td id="delta-price-cell">0</td>
+              <td id="delta-area-cell">0</td>
+              <td id="delta-price-sqm-cell">0</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="summary-item">Сегмент: <span id="segment-info">—</span></div>
+        <div class="summary-item">Кол-во аналогов той же комнатности: <span id="count-rooms">0</span></div>
+        <div class="summary-item">Кол-во аналогов по метражу: <span id="count-area">0</span></div>
+        <div class="summary-item">Позиция по цене за м²: <span id="ranking-position">0</span></div>
+        <h4>ТОП‑3 аналогичных квартир</h4>
+        <table class="top-table" id="top3-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Ссылка</th>
+              <th>Цена, ₽</th>
+              <th>Площадь, м²</th>
+              <th>Цена за м², ₽</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- динамические топ-3 -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Коэффициенты и рекомендованная стоимость -->
+    <div class="section">
+      <div class="section-header secondary">Коэффициенты и рекомендованная стоимость</div>
+      <div class="section-content">
+        <div class="coeff-inputs">
+          <label>K1 (до 30 дней)
+            <input type="number" id="k1" value="1.08" step="0.01">
+          </label>
+          <label>K2 (2–6 месяцев)
+            <input type="number" id="k2" value="1.12" step="0.01">
+          </label>
+          <label>K3 (более 6 месяцев)
+            <input type="number" id="k3" value="1.18" step="0.01">
+          </label>
+        </div>
+        <div class="summary-item">Рекомендованная цена до 30 дней: <span id="rec-price1">0</span></div>
+        <div class="summary-item">Рекомендованная цена 2–6 месяцев: <span id="rec-price2">0</span></div>
+        <div class="summary-item">Рекомендованная цена &gt;6 месяцев: <span id="rec-price3">0</span></div>
+      </div>
+    </div>
+
+  </div> <!-- /container -->
+
+<script>
+  /**
+   * Функция для вычисления всей аналитики.
+   */
+  function computeAnalytics() {
+    // Получение базовых параметров объекта
+    const objPrice = parseFloat(document.getElementById('object-price').value) || 0;
+    const objArea = parseFloat(document.getElementById('object-area').value) || 0;
+    const objRooms = parseInt(document.getElementById('object-rooms').value) || 0;
+
+    // Период анализа (количество дней)
+    const startDateStr = document.getElementById('analysis-start').value;
+    const endDateStr = document.getElementById('analysis-end').value;
+    let diffDays = 0;
+    if (startDateStr && endDateStr) {
+      const startDate = new Date(startDateStr);
+      const endDate = new Date(endDateStr);
+      const msPerDay = 1000 * 60 * 60 * 24;
+      diffDays = Math.max(Math.round((endDate - startDate) / msPerDay), 1);
+    } else {
+      diffDays = 0;
+    }
+    document.getElementById('analysis-days').textContent = diffDays;
+
+    // --- Эффективность продвижения ---
+    const effItems = document.querySelectorAll('.eff-item');
+    let effSelected = 0;
+    let effTotal = 0;
+    effItems.forEach(item => {
+      const weight = parseFloat(item.dataset.weight) || 1;
+      effTotal += weight;
+      if (item.checked) effSelected += weight;
+    });
+    const efficiency = effTotal ? (effSelected / effTotal * 100) : 0;
+    document.getElementById('efficiency-total').textContent = efficiency.toFixed(0);
+
+    // --- Активность по объекту ---
+    // Просмотры
+    const viewsActual = parseFloat(document.getElementById('views-actual').value) || 0;
+    const viewsNormDay = parseFloat(document.getElementById('views-norm-day').value) || 0;
+    const viewsNorm = viewsNormDay * diffDays;
+    const viewsPercent = viewsNorm ? (viewsActual / viewsNorm * 100) : 0;
+    document.getElementById('views-percent').textContent = viewsPercent.toFixed(0);
+    // Предложения
+    const proposalsActual = parseFloat(document.getElementById('proposals-actual').value) || 0;
+    const proposalsNorm = parseFloat(document.getElementById('proposals-norm').value) || 0;
+    const proposalsPercent = proposalsNorm ? (proposalsActual / proposalsNorm * 100) : 0;
+    document.getElementById('proposals-percent').textContent = proposalsPercent.toFixed(0);
+    // Показы
+    const showsActual = parseFloat(document.getElementById('shows-actual').value) || 0;
+    const showsNorm = parseFloat(document.getElementById('shows-norm').value) || 0;
+    const showsPercent = showsNorm ? (showsActual / showsNorm * 100) : 0;
+    document.getElementById('shows-percent').textContent = showsPercent.toFixed(0);
+
+    // --- Аналоги (конкуренты) ---
+    const analogRows = document.querySelectorAll('.analog-row');
+    let competitors = [];
+    analogRows.forEach(row => {
+      const price = parseFloat(row.querySelector('.analog-price').value) || 0;
+      const area = parseFloat(row.querySelector('.analog-area').value) || 0;
+      const rooms = parseInt(row.querySelector('.analog-rooms').value) || 0;
+      const link = row.querySelector('.analog-link').value || '';
+      if (price && area) {
+        competitors.push({ price, area, rooms, link, priceSqm: area ? price / area : 0 });
+      }
+    });
+    // Если нет аналогов или площадь объекта неизвестна, обнуляем результаты анализа
+    if (competitors.length === 0 || objArea === 0) {
+      // обновляем основные ячейки
+      document.getElementById('obj-price-cell').textContent = objPrice.toFixed(0);
+      document.getElementById('obj-area-cell').textContent = objArea.toFixed(2);
+      const objSqm = objArea ? (objPrice / objArea) : 0;
+      document.getElementById('obj-price-sqm-cell').textContent = objSqm.toFixed(2);
+      document.getElementById('top5-price-cell').textContent = '0';
+      document.getElementById('top5-area-cell').textContent = '0';
+      document.getElementById('top5-price-sqm-cell').textContent = '0';
+      document.getElementById('delta-price-cell').textContent = '0';
+      document.getElementById('delta-area-cell').textContent = '0';
+      document.getElementById('delta-price-sqm-cell').textContent = '0';
+      document.getElementById('segment-info').textContent = '—';
+      document.getElementById('count-rooms').textContent = '0';
+      document.getElementById('count-area').textContent = '0';
+      document.getElementById('ranking-position').textContent = '0';
+      // очистить топ-3 таблицу
+      const top3Body = document.getElementById('top3-table').querySelector('tbody');
+      top3Body.innerHTML = '';
+      // рекомендации
+      document.getElementById('rec-price1').textContent = '0';
+      document.getElementById('rec-price2').textContent = '0';
+      document.getElementById('rec-price3').textContent = '0';
+      return;
+    }
+    // Обновление данных о квартире
+    document.getElementById('obj-price-cell').textContent = objPrice.toFixed(0);
+    document.getElementById('obj-area-cell').textContent = objArea.toFixed(2);
+    const objPriceSqm = objArea ? (objPrice / objArea) : 0;
+    document.getElementById('obj-price-sqm-cell').textContent = objPriceSqm.toFixed(2);
+
+    // Сортировка аналогов по разнице в площади (модуль), для топ-5 и топ-3
+    const sortedByAreaDiff = competitors.slice().sort((a, b) => {
+      const diffA = Math.abs(a.area - objArea);
+      const diffB = Math.abs(b.area - objArea);
+      return diffA - diffB;
+    });
+    const top5 = sortedByAreaDiff.slice(0, Math.min(5, sortedByAreaDiff.length));
+    // Расчёт средних по ТОП-5
+    const sumTop5Price = top5.reduce((acc, it) => acc + it.price, 0);
+    const sumTop5Area = top5.reduce((acc, it) => acc + it.area, 0);
+    const avgTop5Price = top5.length ? (sumTop5Price / top5.length) : 0;
+    const avgTop5Area = top5.length ? (sumTop5Area / top5.length) : 0;
+    const avgTop5PriceSqm = avgTop5Area ? (avgTop5Price / avgTop5Area) : 0;
+    document.getElementById('top5-price-cell').textContent = avgTop5Price.toFixed(0);
+    document.getElementById('top5-area-cell').textContent = avgTop5Area.toFixed(2);
+    document.getElementById('top5-price-sqm-cell').textContent = avgTop5PriceSqm.toFixed(2);
+    // Дельта
+    const deltaPrice = objPrice - avgTop5Price;
+    const deltaArea = objArea - avgTop5Area;
+    const deltaPriceSqm = objPriceSqm - avgTop5PriceSqm;
+    document.getElementById('delta-price-cell').textContent = deltaPrice.toFixed(0);
+    document.getElementById('delta-area-cell').textContent = deltaArea.toFixed(2);
+    document.getElementById('delta-price-sqm-cell').textContent = deltaPriceSqm.toFixed(2);
+
+    // Сегмент: комнатность и диапазон метража (±10% от площади объекта)
+    const segMin = objArea ? (objArea * 0.9) : 0;
+    const segMax = objArea ? (objArea * 1.1) : 0;
+    const segInfo = objRooms > 0 ? `${objRooms} комн., от ${segMin.toFixed(1)} до ${segMax.toFixed(1)} м²` : '—';
+    document.getElementById('segment-info').textContent = segInfo;
+
+    // Количество аналогов с такой же комнатностью
+    const countSameRooms = competitors.filter(it => (it.rooms && objRooms) ? (it.rooms === objRooms) : false).length;
+    document.getElementById('count-rooms').textContent = countSameRooms;
+    // Количество аналогов в пределах диапазона метража
+    const countAreaRange = competitors.filter(it => it.area >= segMin && it.area <= segMax).length;
+    document.getElementById('count-area').textContent = countAreaRange;
+
+    // Позиция в рейтинге по цене за м² (чем ниже цена, тем лучше позиция)
+    // Сортируем все аналоги по возрастанию цены за м²
+    const sortedByPriceSqm = competitors.slice().sort((a, b) => a.priceSqm - b.priceSqm);
+    // Позиция объекта: 1 + количество аналогов с меньшей ценой за м²
+    let rank = 1;
+    sortedByPriceSqm.forEach(it => {
+      if (it.priceSqm < objPriceSqm) rank++;
+    });
+    document.getElementById('ranking-position').textContent = rank;
+
+    // ТОП-3 аналогов по метражу
+    const top3 = sortedByAreaDiff.slice(0, Math.min(3, sortedByAreaDiff.length));
+    const top3Body = document.getElementById('top3-table').querySelector('tbody');
+    top3Body.innerHTML = '';
+    top3.forEach((item, idx) => {
+      const tr = document.createElement('tr');
+      const linkText = item.link ? `<a href="${item.link}" target="_blank">ссылка</a>` : '';
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${linkText}</td>
+        <td>${item.price.toFixed(0)}</td>
+        <td>${item.area.toFixed(2)}</td>
+        <td>${item.priceSqm.toFixed(2)}</td>
+      `;
+      top3Body.appendChild(tr);
+    });
+
+    // --- Рекомендованная стоимость ---
+    const k1 = parseFloat(document.getElementById('k1').value) || 0;
+    const k2 = parseFloat(document.getElementById('k2').value) || 0;
+    const k3 = parseFloat(document.getElementById('k3').value) || 0;
+    const rec1 = avgTop5Price * k1;
+    const rec2 = avgTop5Price * k2;
+    const rec3 = avgTop5Price * k3;
+    document.getElementById('rec-price1').textContent = rec1.toFixed(0);
+    document.getElementById('rec-price2').textContent = rec2.toFixed(0);
+    document.getElementById('rec-price3').textContent = rec3.toFixed(0);
+  }
+
+  /**
+   * Функция для добавления новой строки аналога в таблицу
+   */
+  function addAnalogRow() {
+    const tbody = document.getElementById('analog-body');
+    const tr = document.createElement('tr');
+    tr.className = 'analog-row';
+    tr.innerHTML = `
+      <td><input type="number" class="analog-price" placeholder="Цена" style="width:100%; padding:4px; border:1px solid #ccc; border-radius:4px;"></td>
+      <td><input type="number" class="analog-area" placeholder="Площадь" style="width:100%; padding:4px; border:1px solid #ccc; border-radius:4px;"></td>
+      <td><input type="number" class="analog-rooms" placeholder="Комнаты" style="width:100%; padding:4px; border:1px solid #ccc; border-radius:4px;"></td>
+      <td><input type="text" class="analog-link" placeholder="Ссылка" style="width:100%; padding:4px; border:1px solid #ccc; border-radius:4px;"></td>
+      <td><button type="button" class="btn btn-delete">Удалить</button></td>
+    `;
+    tbody.appendChild(tr);
+    // Обработчик удаления
+    tr.querySelector('.btn-delete').addEventListener('click', function() {
+      tr.remove();
+      computeAnalytics();
+    });
+    // Обработчики для пересчёта при изменении данных
+    tr.querySelectorAll('input').forEach(input => {
+      input.addEventListener('input', computeAnalytics);
+    });
+  }
+
+  // --- Инициализация ---
+  document.getElementById('add-analog').addEventListener('click', function() {
+    addAnalogRow();
+  });
+  // Добавим одну строку по умолчанию
+  addAnalogRow();
+
+  // Повесим обработчики на все поля, влияющие на расчёт
+  document.getElementById('object-price').addEventListener('input', computeAnalytics);
+  document.getElementById('object-area').addEventListener('input', computeAnalytics);
+  document.getElementById('object-rooms').addEventListener('input', computeAnalytics);
+  document.getElementById('analysis-start').addEventListener('change', computeAnalytics);
+  document.getElementById('analysis-end').addEventListener('change', computeAnalytics);
+  document.getElementById('views-actual').addEventListener('input', computeAnalytics);
+  document.getElementById('views-norm-day').addEventListener('input', computeAnalytics);
+  document.getElementById('proposals-actual').addEventListener('input', computeAnalytics);
+  document.getElementById('proposals-norm').addEventListener('input', computeAnalytics);
+  document.getElementById('shows-actual').addEventListener('input', computeAnalytics);
+  document.getElementById('shows-norm').addEventListener('input', computeAnalytics);
+  document.getElementById('k1').addEventListener('input', computeAnalytics);
+  document.getElementById('k2').addEventListener('input', computeAnalytics);
+  document.getElementById('k3').addEventListener('input', computeAnalytics);
+  // Обработчики чекбоксов эффективности
+  document.querySelectorAll('.eff-item').forEach(item => {
+    item.addEventListener('change', computeAnalytics);
+  });
+
+  // Первичный расчёт
+  computeAnalytics();
+</script>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/3.0.3/jspdf.umd.min.js"></script>
+<script>
+function downloadPdf() {
+  const btn = document.getElementById('download-pdf');
+  // Спрячем кнопку, чтобы она не попадала в PDF
+  btn.style.display = 'none';
+  setTimeout(() => {
+    const element = document.querySelector('.container');
+    html2canvas(element).then(canvas => {
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const canvasWidth = canvas.width;
+      const canvasHeight = canvas.height;
+      const ratio = pageWidth / canvasWidth;
+      let imgHeight = canvasHeight * ratio;
+      if (imgHeight <= pageHeight) {
+        pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageWidth, imgHeight);
+      } else {
+        let position = 0;
+        const pageCanvasHeight = pageHeight / ratio;
+        while (position < canvasHeight) {
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvasWidth;
+          pageCanvas.height = Math.min(pageCanvasHeight, canvasHeight - position);
+          const ctx = pageCanvas.getContext('2d');
+          ctx.drawImage(canvas, 0, position, canvasWidth, pageCanvas.height, 0, 0, canvasWidth, pageCanvas.height);
+          const imgData = pageCanvas.toDataURL('image/png');
+          if (position > 0) pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, pageCanvas.height * ratio);
+          position += pageCanvasHeight;
+        }
+      }
+      pdf.save('report.pdf');
+      // Вернём отображение кнопки
+      btn.style.display = 'inline-block';
+    });
+  }, 100);
+}
+// Вешаем обработчик клика на кнопку
+window.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('download-pdf');
+  if (btn) {
+    btn.addEventListener('click', downloadPdf);
+  }
+});
+</script>
+
+</body>
+</html>
